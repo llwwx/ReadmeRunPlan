@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "readmerunplan"
+version = "0.1.0"
+description = "Generate a reviewable argv plan from explicitly marked README demos."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "0BSD"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+readmerunplan = "readmerunplan:main"
+
+[tool.setuptools]
+py-modules = ["readmerunplan"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]

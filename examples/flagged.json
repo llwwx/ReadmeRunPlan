@@ -1,0 +1,6 @@
+{
+  "readme": "bad.md",
+  "allowed_programs": [
+    "python"
+  ]
+}
