@@ -68,7 +68,7 @@ readmerunplan examples/flagged.json
 
 ## 工作原理
 
-readme 指向 Markdown 文件，allowed_programs 声明确切的程序名。只解析已标记的 sh 或 bash 顶层围栏代码块（至少三个反引号或波浪号），每行一条简单命令。
+读取 Markdown 中由独立一行 `<!-- demo-check -->` 标记的 `sh` 或 `bash` 代码块。按 POSIX 规则把每行拆成参数数组，精确核对程序名和可选的参数前缀。只输出计划，不执行命令。
 
 ## 集成示例
 
@@ -110,7 +110,7 @@ readmerunplan examples/clean.json --json > report.json
 
 ## 输入与输出
 
-输入为 UTF-8 JSON 对象。各字段的约束见上方工作原理。
+`readme` 使用相对路径，`allowed_programs` 列出完整程序名。已标记的顶层代码块使用至少三个反引号或波浪号，每行一条简单命令。不支持续行、命令替换、管道、重定向和变量展开。
 
 下表列出 [clean.json](examples/clean.json) 和 [flagged.json](examples/flagged.json) 的字段。括号内为集合大小，横线表示该样例未提供此字段。
 
@@ -145,7 +145,7 @@ readmerunplan [-h] [--version] [--json] input
 
 ## 适用范围与限制
 
-生成的参数清单供人工审阅，工具不会执行命令。
+参数清单仅供预览，不执行命令。即使程序已获准，特定参数仍可能产生副作用。工具无法隔离这类风险，也不解析复杂的 Shell 或 Markdown 嵌套结构。
 
 ## 开发验证
 
