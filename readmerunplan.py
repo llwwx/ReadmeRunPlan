@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Generate a reviewable argv plan from explicitly marked README demos."""
 
 from __future__ import annotations
 
@@ -43,12 +43,56 @@ def _object(pairs):
     return result
 
 
+def _finite_float(value):
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"number out of range: {value}")
+    return parsed
+
+
 def _constant(value):
     raise ValueError(f"invalid JSON constant: {value}")
 
 
 PROJECT = "ReadmeRunPlan"
 TAGLINE = "Generate a reviewable argv plan from explicitly marked README demos."
+
+
+def _opening(line):
+    """Recognize top-level Markdown fences, including longer example wrappers."""
+    import re
+
+    match = re.fullmatch(r" {0,3}(\x60{3,}|~{3,})(.*)", line)
+    if not match or (match[1][0] == chr(96) and chr(96) in match[2]):
+        return None
+    return match[1], match[2].strip()
+
+
+def _closes(line, fence):
+    text = line.lstrip(" ")
+    if len(line) - len(text) > 3:
+        return False
+    marker = text.rstrip(" \t")
+    return len(marker) >= len(fence) and not marker.strip(fence[0])
+
+
+def _prefixes(data, allowed):
+    if "allowed_prefixes" not in data:
+        return None
+    prefixes = data["allowed_prefixes"]
+    if (
+        not isinstance(prefixes, list)
+        or not prefixes
+        or any(
+            not isinstance(p, list)
+            or not p
+            or any(not isinstance(x, str) or not x for x in p)
+            or p[0] not in allowed
+            for p in prefixes
+        )
+    ):
+        raise ValueError("allowed_prefixes must be argv arrays beginning with an allowed program")
+    return prefixes
 
 
 def analyze(data, base_dir):
@@ -66,6 +110,7 @@ def analyze(data, base_dir):
         or any(x in ("", ".", "..") for x in p.split("/"))
     ):
         raise ValueError("invalid plan input")
+    prefixes = _prefixes(data, allowed)
     base = base_dir.resolve()
     path = (base / p).resolve()
     if not path.is_relative_to(base) or path.stat().st_size > 2_000_000:
@@ -76,17 +121,26 @@ def analyze(data, base_dir):
     i = 0
     blocks = 0
     while i < len(lines):
-        if lines[i].strip() != "<!-- demo-check -->":
+        wrapper = _opening(lines[i])
+        if wrapper:
+            # Do not interpret a tutorial's literal demo marker as an instruction.
+            i += 1
+            while i < len(lines) and not _closes(lines[i], wrapper[0]):
+                i += 1
             i += 1
             continue
-        if i + 1 >= len(lines) or lines[i + 1].strip() not in ("```sh", "```bash"):
+        if lines[i].strip() != "<!-- demo-check -->" or lines[i].startswith(("    ", "\t")):
+            i += 1
+            continue
+        opening = _opening(lines[i + 1]) if i + 1 < len(lines) else None
+        if not opening or opening[1] not in ("sh", "bash"):
             issues.append({"line": i + 1, "reason": "marker_without_shell_block"})
             i += 1
             continue
         blocks += 1
         i += 2
         commands = 0
-        while i < len(lines) and lines[i].strip() != "```":
+        while i < len(lines) and not _closes(lines[i], opening[0]):
             line = lines[i].strip()
             i += 1
             if not line or line.startswith("#"):
@@ -102,6 +156,9 @@ def analyze(data, base_dir):
                 continue
             if not argv or argv[0] not in allowed:
                 issues.append({"line": i, "reason": "program_not_allowed"})
+                continue
+            if prefixes and not any(argv[: len(p)] == p for p in prefixes):
+                issues.append({"line": i, "reason": "argv_prefix_not_allowed"})
                 continue
             plan.append({"line": i, "argv": argv})
         if i == len(lines):
@@ -129,12 +186,13 @@ def main(argv=None):
             ns.input.read_text(encoding="utf-8"),
             object_pairs_hook=_object,
             parse_constant=_constant,
+            parse_float=_finite_float,
         )
         if not isinstance(data, dict):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, ArithmeticError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:

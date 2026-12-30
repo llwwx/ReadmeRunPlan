@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="ReadmeRunPlan · Generate a reviewable argv plan from explicitly marked README demos." width="100%">
 
-**Generate a reviewable argv plan from explicitly marked README demos.**
+**Turn marked README demos into a reviewable argument list without executing them.**
 
 <img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
@@ -11,6 +11,34 @@
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+**One-minute check** · Python 3.11+ · Run from the checkout · Standard library only
+
+The [example page](examples/commands.md) shows a literal marker in a tutorial and two actual commands. Only `python -m example` is approved. A similarly named module must be reviewed.
+
+```bash
+python readmerunplan.py examples/prefixes.json --json
+```
+
+[Input](examples/prefixes.json) → [Full report](examples/prefixes.report.json) · `REVIEW` · exit `1`.
+
+Input
+
+```json
+{"readme":"commands.md","allowed_programs":["python"],"allowed_prefixes":[["python","-m","example"]]}
+```
+
+Reported `summary`
+
+```json
+{"blocks":1,"planned_commands":1,"violations":1}
+```
+
+## Matching the command and its arguments
+
+Place `<!-- demo-check -->` immediately above a top-level `sh` or `bash` fence. The closing marker uses the same character at least as many times. Literal examples inside other fences are ignored. `allowed_programs` checks the executable. Optional `allowed_prefixes` adds a nonempty list of argv arrays. Each prefix starts with an allowed executable and matches whole arguments after POSIX splitting.
+
+The accepted plan preserves `two words` as a single argument. Line 11 produces `argv_prefix_not_allowed`. Trailing arguments remain unrestricted by the prefix rule. Inspect all arguments before use. This parser neither runs commands nor models full Markdown nesting.
 
 ## Why ReadmeRunPlan?
 
@@ -82,7 +110,7 @@ readmerunplan examples/clean.json --json > report.json
 
 ## Input and output
 
-readme relative path, allowed_programs array exact names. Marked blocks use triple backticks and sh/bash; one plain command per line, no continuation, shell substitutions, pipelines, redirects or variables.
+readme relative path, allowed_programs array exact names. Marked blocks use at least three backticks or tildes and sh/bash; one plain command per line, no continuation, shell substitutions, pipelines, redirects or variables.
 
 The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
 

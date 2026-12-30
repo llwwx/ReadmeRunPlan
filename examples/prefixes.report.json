@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "blocks": 1,
+    "planned_commands": 1,
+    "violations": 1
+  },
+  "details": {
+    "plan": [
+      {
+        "line": 10,
+        "argv": [
+          "python",
+          "-m",
+          "example",
+          "two words"
+        ]
+      }
+    ],
+    "violations": [
+      {
+        "line": 11,
+        "reason": "argv_prefix_not_allowed"
+      }
+    ]
+  }
+}

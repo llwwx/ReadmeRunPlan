@@ -2,7 +2,7 @@
 
 <img src="assets/banner.zh-CN.svg" alt="ReadmeRunPlan · 提取显式标记的 README 演示命令，输出待审阅 argv 测试计划，不执行" width="100%">
 
-**提取显式标记的 README 演示命令，输出待审阅 argv 测试计划，不执行**
+**将 README 中标记的演示命令整理成参数清单，全程不执行。**
 
 <img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
 
@@ -11,6 +11,34 @@
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
+
+**一分钟试跑** · Python 3.11+ · 在仓库根目录运行 · 只需标准库
+
+[样例页面](examples/commands.md) 含教学用的标记示例和两条真实命令。计划只允许 `python -m example`，名称相近的另一模块仍需复核。
+
+```bash
+python readmerunplan.py examples/prefixes.json --json
+```
+
+[输入](examples/prefixes.json) → [完整报告](examples/prefixes.report.json)，`REVIEW`，退出码 `1`。
+
+输入
+
+```json
+{"readme":"commands.md","allowed_programs":["python"],"allowed_prefixes":[["python","-m","example"]]}
+```
+
+报告中的 `summary`
+
+```json
+{"blocks":1,"planned_commands":1,"violations":1}
+```
+
+## 如何匹配命令与参数
+
+将 `<!-- demo-check -->` 紧贴在顶层 `sh` 或 `bash` 围栏上方。闭合符需使用同一字符，长度不短于起始符。其他围栏内部展示的标记会被忽略。`allowed_programs` 检查程序名，可选的 `allowed_prefixes` 提供非空参数前缀列表。每个前缀从获准程序名开始，按 POSIX 拆词后的完整参数逐项比较。
+
+计划中 `two words` 保持为一个参数，第 11 行触发 `argv_prefix_not_allowed`。前缀规则不约束后续参数，使用前仍应逐项复核。工具不会执行命令，仅识别所述 Markdown 子集。
 
 ## 为什么用 ReadmeRunPlan
 
@@ -40,7 +68,7 @@ readmerunplan examples/flagged.json
 
 ## 工作原理
 
-readme 指向 Markdown 文件，allowed_programs 声明确切的程序名。只解析已标记的 sh 或 bash 代码块，每行一条简单命令。
+readme 指向 Markdown 文件，allowed_programs 声明确切的程序名。只解析已标记的 sh 或 bash 顶层围栏代码块（至少三个反引号或波浪号），每行一条简单命令。
 
 ## 集成示例
 

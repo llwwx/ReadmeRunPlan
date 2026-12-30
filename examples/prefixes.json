@@ -1,0 +1,13 @@
+{
+  "readme": "commands.md",
+  "allowed_programs": [
+    "python"
+  ],
+  "allowed_prefixes": [
+    [
+      "python",
+      "-m",
+      "example"
+    ]
+  ]
+}
