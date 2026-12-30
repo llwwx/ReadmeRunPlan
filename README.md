@@ -1,26 +1,29 @@
-<div align="center">
-
-<img src="assets/banner.svg" alt="ReadmeRunPlan · Generate a reviewable argv plan from explicitly marked README demos." width="100%">
-
-**Turn marked README demos into a reviewable argument list without executing them.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
-
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/ReadmeRunPlan/actions/workflows/ci.yml)
+
+<img src="assets/banner.svg" alt="ReadmeRunPlan · Which lines make the run list?" width="100%">
+
+**Turn marked README shell blocks into a reviewable argument list and catch unapproved command prefixes without running them.**
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
-</div>
-
-**One-minute check** · Python 3.11+ · Run from the checkout · Standard library only
+## One-minute demo
 
 The [example page](examples/commands.md) shows a literal marker in a tutorial and two actual commands. Only `python -m example` is approved. A similarly named module must be reviewed.
+
+From the checkout with Python 3.11 or later
 
 ```bash
 python readmerunplan.py examples/prefixes.json --json
 ```
 
 [Input](examples/prefixes.json) → [Full report](examples/prefixes.report.json) · `REVIEW` · exit `1`.
+
+<img src="assets/concept.svg" alt="Line 10 keeps “two words” as one argument. Line 11 names example_extra, a separate module outside the approved prefix." width="100%">
+
+> Check the parsed arguments before copying a command. On line 11, matching the first few letters would approve a different module.
+
+<details>
+<summary>Inspect the JSON example</summary>
 
 Input
 
@@ -34,6 +37,8 @@ Reported `summary`
 {"blocks":1,"planned_commands":1,"violations":1}
 ```
 
+</details>
+
 ## Matching the command and its arguments
 
 Place `<!-- demo-check -->` immediately above a top-level `sh` or `bash` fence. The closing marker uses the same character at least as many times. Literal examples inside other fences are ignored. `allowed_programs` checks the executable. Optional `allowed_prefixes` adds a nonempty list of argv arrays. Each prefix starts with an allowed executable and matches whole arguments after POSIX splitting.
@@ -46,7 +51,9 @@ The accepted plan preserves `two words` as a single argument. Line 11 produces `
 - A shell pipe changes meaning.
 - A demo block is missing its marker.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · violations" width="100%">
+## How it works
+
+Read Markdown and recognize a standalone <!-- demo-check --> marker immediately before a fenced sh/bash block. Parse individual command lines as POSIX argv, require an allowed executable by exact name, reject obvious shell operators and expansion syntax. Never execute the plan.
 
 ## Quick start
 
@@ -64,11 +71,7 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 readmerunplan examples/flagged.json
 ```
 
-<img src="assets/demo.svg" alt="ReadmeRunPlan terminal output for both fixtures, exit codes 0 and 1" width="100%">
-
-## How it works
-
-Read Markdown and recognize a standalone <!-- demo-check --> marker immediately before a fenced sh/bash block. Parse individual command lines as POSIX argv, require an allowed executable by exact name, reject obvious shell operators and expansion syntax. Never execute the plan.
+<img src="assets/demo.svg" alt="ReadmeRunPlan terminal runs, clean.json exits 0 and flagged.json exits 1" width="100%">
 
 ## Integration
 
@@ -148,6 +151,8 @@ Use `--json` for structured output, `--version` for the installed version and `-
 Not a security sandbox: approved executable arguments can still have side effects, so this emits a preview only. Complex shell and Markdown nesting are unsupported.
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, standard library, v0.1.0, 0BSD" width="490">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 
